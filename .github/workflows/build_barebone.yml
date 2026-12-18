@@ -84,6 +84,7 @@ jobs:
         run: find out -type f -exec touch {} +
 
       - name: Build kernel (full, for Module.symvers + vermagic)
+        id: kernel
         run: |
           chmod +x build.sh
           if [ "${{ steps.kbuild.outputs.cache-hit }}" = "true" ] && [ -f out/arch/arm64/boot/Image ] && [ -f out/Module.symvers ]; then
@@ -91,10 +92,11 @@ jobs:
           else
             export BUILD_KERNEL_VERSION=$KERNEL_TAG
             bash build.sh
+            echo "built=1" >> $GITHUB_OUTPUT
           fi
 
       - name: Save kernel build output
-        if: always() && steps.kbuild.outputs.cache-hit != 'true'
+        if: always() && steps.kernel.outputs.built == '1'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
