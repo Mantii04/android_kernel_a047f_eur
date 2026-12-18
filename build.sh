@@ -60,7 +60,11 @@ CC=${BUILD_CC} \
 #build kernel image
 build_kernel(){
     EXTRA_CONFIG=""
-    [ -f "${RDIR}/ci/ci.config" ] && EXTRA_CONFIG="${RDIR}/ci/ci.config"
+    if [ -f "${RDIR}/ci/ci.config" ]; then
+        # kconfig only accepts fragment names it can find under arch/<arch>/configs/
+        cp "${RDIR}/ci/ci.config" "${RDIR}/arch/arm64/configs/ci.config"
+        EXTRA_CONFIG="ci.config"
+    fi
     # Reuse the restored out/.config when present: regenerating it changes its mtime
     # and forces a rebuild of everything that depends on CONFIG symbols.
     if [ ! -f "${RDIR}/out/.config" ]; then
