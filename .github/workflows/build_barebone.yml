@@ -154,6 +154,11 @@ jobs:
             CC="$KCC" \
             modules
 
+      - name: Build TZASC probe module
+        run: |
+          make -C "$KDIR" O="$KOUT" M="$GITHUB_WORKSPACE/ci/tzasc_test" \
+            ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$KCC" modules
+
       - name: Boot module in QEMU
         run: |
           sudo apt install -y qemu-system-arm cpio lld
@@ -197,6 +202,7 @@ jobs:
           mkdir -p output
           find frida-core/src/barebone/agent/linux -maxdepth 2 -name "*.ko" -exec cp {} output/ \;
           find frida-core/src/barebone/agent/linux -maxdepth 2 -name "frida-agent.elf" -exec cp {} output/ \;
+          find ci/tzasc_test -maxdepth 1 -name "*.ko" -exec cp {} output/ \;
           ls -la output
           cd output && zip -r ../frida_barebone_module.zip .
 
