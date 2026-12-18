@@ -17,7 +17,10 @@ fi
 export BUILD_CROSS_COMPILE="${RDIR}/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-"
 export BUILD_CC="${RDIR}/toolchain/clang/host/linux-x86/clang-r353983c/bin/clang"
 if command -v ccache >/dev/null 2>&1; then
-    export BUILD_CC="ccache ${BUILD_CC}"
+    # single-token wrapper: some kconfig checks invoke $(CC) -E directly, so CC must be one word
+    printf '#!/bin/bash\nexec ccache "%s" "$@"\n' "${BUILD_CC}" > "${RDIR}/ccache-clang.sh"
+    chmod +x "${RDIR}/ccache-clang.sh"
+    export BUILD_CC="${RDIR}/ccache-clang.sh"
 fi
 
 #init ksu next
