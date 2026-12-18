@@ -172,8 +172,9 @@ jobs:
             timeout 180 qemu-system-aarch64 $args -m 2048 -nographic -no-reboot \
               -kernel out/arch/arm64/boot/Image -initrd initramfs.cpio.gz \
               -append "console=ttyAMA0 earlycon=pl011,0x9000000 rdinit=/init panic=-1" \
-              2>&1 | tee qemu-$name.log | head -60
-            echo "variant $name rc=${PIPESTATUS[0]} size=$(wc -c < qemu-$name.log)"
+              > qemu-$name.log 2>&1
+            echo "variant $name rc=$? size=$(wc -c < qemu-$name.log)"
+            head -40 qemu-$name.log
             if grep -q "init:" qemu-$name.log; then echo "variant $name reached init"; fi
           done
           echo "--- qemu.log ($(wc -c < qemu.log) bytes) ---"
