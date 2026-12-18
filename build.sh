@@ -59,26 +59,17 @@ CC=${BUILD_CC} \
 
 #build kernel image
 build_kernel(){
-    EXTRA_CONFIG=""
-    if [ -f "${RDIR}/ci/ci.config" ]; then
-        # kconfig only accepts fragment names it can find under arch/<arch>/configs/
-        cp "${RDIR}/ci/ci.config" "${RDIR}/arch/arm64/configs/ci.config"
-        EXTRA_CONFIG="ci.config"
-    fi
     # Reuse the restored out/.config when present: regenerating it changes its mtime
     # and forces a rebuild of everything that depends on CONFIG symbols.
     if [ ! -f "${RDIR}/out/.config" ]; then
-        make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config ${EXTRA_CONFIG}
-    
-        # --- FIX: We removed 'make menuconfig' because it breaks on GitHub Actions ---
-    
-        # Let's verify the config is actually set before compiling!
+        # The config is the exact one of the running phone kernel (extracted from
+        # its boot.img), with our CI deltas applied by hand in ci/kernel.config.
+        mkdir -p "${RDIR}/out"
+        cp "${RDIR}/ci/kernel.config" "${RDIR}/out/.config"
         echo "======================================================"
         echo "CHECKING CONFIG:"
-        grep MODULE_FORCE_LOAD .config || echo "ERROR: FORCE LOAD NOT FOUND IN CONFIG!"
+        grep MODULE_FORCE_LOAD "${RDIR}/out/.config" || echo "ERROR: FORCE LOAD NOT FOUND IN CONFIG!"
         echo "======================================================"
-    
-        # Run olddefconfig to silently fix any missing dependencies without asking questions
         make ${ARGS} olddefconfig
     fi
     
