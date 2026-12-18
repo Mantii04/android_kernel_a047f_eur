@@ -79,6 +79,10 @@ jobs:
           restore-keys: |
             kbuild-${{ env.KERNEL_TAG }}-
 
+      - name: Mark restored objects fresh
+        if: steps.kbuild.outputs.cache-hit == 'true'
+        run: find out -type f -exec touch {} +
+
       - name: Build kernel (full, for Module.symvers + vermagic)
         run: |
           chmod +x build.sh
