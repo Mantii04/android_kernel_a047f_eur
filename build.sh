@@ -62,10 +62,12 @@ build_kernel(){
     # Reuse the restored out/.config when present: regenerating it changes its mtime
     # and forces a rebuild of everything that depends on CONFIG symbols.
     if [ ! -f "${RDIR}/out/.config" ]; then
-        # The config is the exact one of the running phone kernel (extracted from
-        # its boot.img), with our CI deltas applied by hand in ci/kernel.config.
-        mkdir -p "${RDIR}/out"
-        cp "${RDIR}/ci/kernel.config" "${RDIR}/out/.config"
+        make ${ARGS} exynos850-a04sxx_defconfig a04s.config
+        if [ -f "${RDIR}/ci/ci.config" ]; then
+            # explicit merge: passing fragments to make silently drops them for
+            # absolute paths, and olddefconfig keeps surprising us
+            ${RDIR}/scripts/kconfig/merge_config.sh -m "${RDIR}/out/.config" "${RDIR}/ci/ci.config"
+        fi
         echo "======================================================"
         echo "CHECKING CONFIG:"
         grep MODULE_FORCE_LOAD "${RDIR}/out/.config" || echo "ERROR: FORCE LOAD NOT FOUND IN CONFIG!"
