@@ -88,8 +88,12 @@ jobs:
       - name: Build kernel (full, for Module.symvers + vermagic)
         run: |
           chmod +x build.sh
-          export BUILD_KERNEL_VERSION=$KERNEL_TAG
-          bash build.sh
+          if [ -f out/arch/arm64/boot/Image ] && [ -f out/Module.symvers ]; then
+            echo "kernel restored from cache - skipping build"
+          else
+            export BUILD_KERNEL_VERSION=$KERNEL_TAG
+            bash build.sh
+          fi
 
       - name: Save kernel build output
         if: always() && steps.kbuild.outputs.cache-hit != 'true'
@@ -161,7 +165,10 @@ jobs:
           timeout 600 qemu-system-aarch64 -M virt -cpu cortex-a57 -m 2048 -nographic -no-reboot \
             -kernel out/arch/arm64/boot/Image -initrd initramfs.cpio.gz \
             -append "console=ttyAMA0 rdinit=/init panic=-1" > qemu.log 2>&1 || true
-          tail -60 qemu.log
+          echo "--- qemu.log ($(wc -c < qemu.log) bytes) ---"
+          cat qemu.log
+          echo "--- end qemu.log ---"
+          ls -la qemu-root/init qemu-root/frida-agent.ko initramfs.cpio.gz
           if grep -q "Kernel panic" qemu.log; then
             echo "===== QEMU PANIC ====="
             grep -B5 -A60 "Kernel panic" qemu.log | head -120
