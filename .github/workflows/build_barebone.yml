@@ -14,6 +14,10 @@ on:
         required: true
         default: "Diamant"
 
+env:
+  FRIDA_VERSION: ${{ github.event.inputs.frida_version || '17.32.1' }}
+  KERNEL_TAG: ${{ github.event.inputs.kernel_tag || 'Diamant' }}
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -30,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: frida/frida-core
-          ref: ${{ github.event.inputs.frida_version }}
+          ref: ${{ env.FRIDA_VERSION }}
           path: frida-core
           fetch-depth: 1
           submodules: recursive
@@ -47,9 +51,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.ccache
-          key: ccache-${{ github.event.inputs.kernel_tag || 'Diamant' }}-${{ hashFiles('Makefile', 'arch/arm64/configs/exynos850-a04sxx_defconfig', 'arch/arm64/configs/a04s.config') }}
+          key: ccache-${{ env.KERNEL_TAG }}-${{ hashFiles('Makefile', 'arch/arm64/configs/exynos850-a04sxx_defconfig', 'arch/arm64/configs/a04s.config') }}
           restore-keys: |
-            ccache-${{ github.event.inputs.kernel_tag || 'Diamant' }}-
+            ccache-${{ env.KERNEL_TAG }}-
             ccache-
 
       - name: Configure ccache
@@ -62,7 +66,7 @@ jobs:
       - name: Build kernel (full, for Module.symvers + vermagic)
         run: |
           chmod +x build.sh
-          export BUILD_KERNEL_VERSION=${{ github.event.inputs.kernel_tag }}
+          export BUILD_KERNEL_VERSION=$KERNEL_TAG
           bash build.sh
 
       - name: Set kernel paths
@@ -87,7 +91,7 @@ jobs:
       - name: Fetch GumJS devkit (none-arm64-softfloat_pic)
         run: |
           mkdir -p "$RUNNER_TEMP/gumjs-devkit"
-          curl -fL "https://github.com/frida/frida/releases/download/${{ github.event.inputs.frida_version }}/frida-gumjs-devkit-${{ github.event.inputs.frida_version }}-none-arm64-softfloat_pic.tar.xz" \
+          curl -fL "https://github.com/frida/frida/releases/download/${{ env.FRIDA_VERSION }}/frida-gumjs-devkit-${{ env.FRIDA_VERSION }}-none-arm64-softfloat_pic.tar.xz" \
             | tar -xJ -C "$RUNNER_TEMP/gumjs-devkit"
           echo "GUMJS_DEVKIT_DIR=$RUNNER_TEMP/gumjs-devkit" >> $GITHUB_ENV
 
@@ -119,5 +123,5 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: frida-barebone-module-${{ github.event.inputs.frida_version }}-${{ github.event.inputs.kernel_tag }}
+          name: frida-barebone-module-${{ env.FRIDA_VERSION }}-${{ env.KERNEL_TAG }}
           path: frida_barebone_module.zip
