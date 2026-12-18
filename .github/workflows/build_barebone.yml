@@ -162,9 +162,12 @@ jobs:
             -o qemu-root/init ci/qemu/init.c
           cp frida-core/src/barebone/agent/linux/frida-agent.ko qemu-root/
           (cd qemu-root && find . | cpio -o -H newc 2>/dev/null | gzip -9) > initramfs.cpio.gz
+          qemu-system-aarch64 --version
+          set +e
           timeout 600 qemu-system-aarch64 -M virt -cpu cortex-a57 -m 2048 -nographic -no-reboot \
             -kernel out/arch/arm64/boot/Image -initrd initramfs.cpio.gz \
-            -append "console=ttyAMA0 rdinit=/init panic=-1" > qemu.log 2>&1 || true
+            -append "console=ttyAMA0 rdinit=/init panic=-1" 2>&1 | tee qemu.log
+          echo "qemu rc=${PIPESTATUS[0]}"
           echo "--- qemu.log ($(wc -c < qemu.log) bytes) ---"
           cat qemu.log
           echo "--- end qemu.log ---"
