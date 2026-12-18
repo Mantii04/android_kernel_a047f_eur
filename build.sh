@@ -16,6 +16,9 @@ fi
 
 export BUILD_CROSS_COMPILE="${RDIR}/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-"
 export BUILD_CC="${RDIR}/toolchain/clang/host/linux-x86/clang-r353983c/bin/clang"
+if command -v ccache >/dev/null 2>&1; then
+    export BUILD_CC="ccache ${BUILD_CC}"
+fi
 
 #init ksu next
 git submodule init && git submodule update
