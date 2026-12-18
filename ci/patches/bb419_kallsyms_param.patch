@@ -1,6 +1,6 @@
 --- a/src/barebone/agent/linux/frida-kmod.c
 +++ b/src/barebone/agent/linux/frida-kmod.c
-@@ -342,6 +342,13 @@
+@@ -342,6 +342,17 @@
  
  static typeof (&kallsyms_lookup_name) frida_kallsyms_lookup_name_impl;
  static typeof (&kallsyms_on_each_symbol) frida_kallsyms_on_each_symbol_impl;
@@ -11,10 +11,59 @@
 +module_param_named (lookup_name, frida_param_lookup_name, ulong, 0444);
 +static unsigned long frida_param_each_symbol;
 +module_param_named (each_symbol, frida_param_each_symbol, ulong, 0444);
++/* Bisect switch: 1 = resolve only, 2 = + text range/protection/allocator,
++ * 3 = + load agent, 4 = + build config. 0 = full init. */
++static unsigned int frida_param_stage;
++module_param_named (stage, frida_param_stage, uint, 0444);
  static typeof (&set_memory_ro) frida_set_memory_ro_impl;
  static typeof (&set_memory_rw) frida_set_memory_rw_impl;
  static typeof (&set_memory_x) frida_set_memory_x_impl;
-@@ -1037,11 +1044,41 @@
+@@ -387,14 +398,31 @@
+   frida_resolve_kallsyms ();
+   if (frida_kallsyms_lookup_name_impl == NULL || frida_kallsyms_on_each_symbol_impl == NULL)
+     return -ENOENT;
++  if (frida_param_stage == 1)
++    {
++      printk (KERN_WARNING "frida: stage 1 ok (kallsyms resolved)\n");
++      return -EINVAL;
++    }
+   frida_resolve_kernel_range ();
+   frida_resolve_memory_protection ();
+   frida_resolve_code_allocator ();
++  if (frida_param_stage == 2)
++    {
++      printk (KERN_WARNING "frida: stage 2 ok (_text=0x%llx _stext=0x%llx)\n",
++          (unsigned long long) frida_kernel_base, (unsigned long long) frida_text_start);
++      return -EINVAL;
++    }
+ 
+   res = frida_load_agent (&frida_agent);
+   if (res != 0)
+     return res;
+ 
++  if (frida_param_stage == 3)
++    {
++      printk (KERN_WARNING "frida: stage 3 ok (agent loaded)\n");
++      return -EINVAL;
++    }
++
+   res = frida_build_config (&frida_agent);
+   if (res != 0)
+     {
+@@ -402,6 +430,12 @@
+       return res;
+     }
+ 
++  if (frida_param_stage == 4)
++    {
++      printk (KERN_WARNING "frida: stage 4 ok (config built)\n");
++      return -EINVAL;
++    }
++
+   frida_start_agent (&frida_agent);
+ 
+   return 0;
+@@ -1037,11 +1071,41 @@
    frida_write_bytes (writer, &encoded, size);
  }
  
@@ -58,7 +107,7 @@
  
    if (frida_kallsyms_lookup_name_impl == NULL)
      printk (KERN_WARNING "frida: kallsyms_lookup_name unavailable\n");
-@@ -1098,6 +1135,9 @@
+@@ -1098,6 +1162,9 @@
    struct kprobe kp = { .symbol_name = name };
    void * address;
  
