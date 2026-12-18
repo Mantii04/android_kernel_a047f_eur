@@ -61,7 +61,11 @@ CC=${BUILD_CC} \
 build_kernel(){
     EXTRA_CONFIG=""
     [ -f "${RDIR}/ci/ci.config" ] && EXTRA_CONFIG="${RDIR}/ci/ci.config"
-    make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config ${EXTRA_CONFIG}
+    # Reuse the restored out/.config when present: regenerating it changes its mtime
+    # and forces a rebuild of everything that depends on CONFIG symbols.
+    if [ ! -f "${RDIR}/out/.config" ]; then
+        make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config ${EXTRA_CONFIG}
+    fi
     
     # --- FIX: We removed 'make menuconfig' because it breaks on GitHub Actions ---
     
