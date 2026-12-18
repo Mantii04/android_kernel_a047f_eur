@@ -78,8 +78,6 @@ jobs:
         with:
           path: out
           key: kbuild-${{ env.KERNEL_TAG }}-${{ hashFiles('Makefile', 'ci/running_defconfig', 'ci/ci.config') }}
-          restore-keys: |
-            kbuild-${{ env.KERNEL_TAG }}-
 
       - name: Mark restored objects fresh
         if: steps.kbuild.outputs.cache-hit == 'true'
@@ -88,7 +86,7 @@ jobs:
       - name: Build kernel (full, for Module.symvers + vermagic)
         run: |
           chmod +x build.sh
-          if [ -f out/arch/arm64/boot/Image ] && [ -f out/Module.symvers ]; then
+          if [ "${{ steps.kbuild.outputs.cache-hit }}" = "true" ] && [ -f out/arch/arm64/boot/Image ] && [ -f out/Module.symvers ]; then
             echo "kernel restored from cache - skipping build"
           else
             export BUILD_KERNEL_VERSION=$KERNEL_TAG
