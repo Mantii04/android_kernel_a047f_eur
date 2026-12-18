@@ -59,7 +59,9 @@ CC=${BUILD_CC} \
 
 #build kernel image
 build_kernel(){
-    make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config
+    EXTRA_CONFIG=""
+    [ -f "${RDIR}/ci/ci.config" ] && EXTRA_CONFIG="${RDIR}/ci/ci.config"
+    make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config ${EXTRA_CONFIG}
     
     # --- FIX: We removed 'make menuconfig' because it breaks on GitHub Actions ---
     

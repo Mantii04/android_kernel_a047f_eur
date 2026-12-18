@@ -69,11 +69,29 @@ jobs:
           echo "CCACHE_COMPRESS=true" >> $GITHUB_ENV
           ccache --version | head -1
 
+      - name: Restore kernel build output
+        id: kbuild
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: out
+          key: kbuild-${{ env.KERNEL_TAG }}-${{ hashFiles('Makefile', 'arch/arm64/configs/exynos850-a04sxx_defconfig', 'arch/arm64/configs/a04s.config', 'ci/ci.config') }}
+          restore-keys: |
+            kbuild-${{ env.KERNEL_TAG }}-
+
       - name: Build kernel (full, for Module.symvers + vermagic)
         run: |
           chmod +x build.sh
           export BUILD_KERNEL_VERSION=$KERNEL_TAG
           bash build.sh
+
+      - name: Save kernel build output
+        if: always() && steps.kbuild.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: out
+          key: ${{ steps.kbuild.outputs.cache-primary-key }}
 
       - name: Save ccache (even if later steps fail)
         if: always() && steps.ccache.outputs.cache-hit != 'true'
