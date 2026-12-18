@@ -110,6 +110,10 @@ jobs:
           path: ~/.ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
 
+      - name: Show final kernel config (TZASC / console / debug)
+        run: |
+          grep -E 'CONFIG_EXYNOS_TZASC|CONFIG_SERIAL_AMBA_PL011|CONFIG_DEBUG_INFO' out/.config || true
+
       - name: Set kernel paths
         run: |
           echo "KDIR=$GITHUB_WORKSPACE" >> $GITHUB_ENV
