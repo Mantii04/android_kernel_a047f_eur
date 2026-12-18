@@ -62,7 +62,7 @@ build_kernel(){
     # Reuse the restored out/.config when present: regenerating it changes its mtime
     # and forces a rebuild of everything that depends on CONFIG symbols.
     if [ ! -f "${RDIR}/out/.config" ]; then
-        make ${ARGS} exynos850-a04sxx_defconfig a04s.config
+        make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config
         if [ -f "${RDIR}/ci/ci.config" ]; then
             # explicit merge: passing fragments to make silently drops them for
             # absolute paths, and olddefconfig keeps surprising us
