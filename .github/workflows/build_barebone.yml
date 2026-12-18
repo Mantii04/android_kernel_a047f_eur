@@ -42,7 +42,9 @@ jobs:
       - name: Patch frida-core for kernel 4.19
         run: |
           cd frida-core
-          git apply ../ci/patches/frida-barebone-4.19.patch
+          for p in ../ci/patches/*.patch; do
+            git apply "$p"
+          done
 
       - name: Install kernel dependencies
         run: |
