@@ -14,27 +14,51 @@
  static typeof (&set_memory_ro) frida_set_memory_ro_impl;
  static typeof (&set_memory_rw) frida_set_memory_rw_impl;
  static typeof (&set_memory_x) frida_set_memory_x_impl;
-@@ -1040,8 +1047,17 @@
+@@ -1037,11 +1044,41 @@
+   frida_write_bytes (writer, &encoded, size);
+ }
+ 
++static bool
++frida_param_address_plausible (unsigned long address)
++{
++  unsigned long anchor = (unsigned long) &printk;
++  const unsigned long window = 64UL * 1024 * 1024;
++
++  return address != 0 && (address & 3) == 0 &&
++      address >= anchor - window && address <= anchor + window;
++}
++
++static void *
++frida_param_address (const char * what, unsigned long address)
++{
++  if (address == 0)
++    return NULL;
++  if (!frida_param_address_plausible (address))
++    {
++      printk (KERN_WARNING "frida: %s 0x%lx rejected: outside kernel text window\n", what, address);
++      return NULL;
++    }
++  return (void *) address;
++}
++
  static void
  frida_resolve_kallsyms (void)
  {
 -  frida_kallsyms_lookup_name_impl = frida_resolve_unexported ("kallsyms_lookup_name");
 -  frida_kallsyms_on_each_symbol_impl = frida_resolve_unexported ("kallsyms_on_each_symbol");
-+  if (frida_param_lookup_name != 0)
-+    frida_kallsyms_lookup_name_impl =
-+        (typeof (frida_kallsyms_lookup_name_impl)) frida_param_lookup_name;
-+  else
++  frida_kallsyms_lookup_name_impl =
++      (typeof (frida_kallsyms_lookup_name_impl)) frida_param_address ("lookup_name", frida_param_lookup_name);
++  if (frida_kallsyms_lookup_name_impl == NULL && frida_param_lookup_name == 0)
 +    frida_kallsyms_lookup_name_impl = frida_resolve_unexported ("kallsyms_lookup_name");
 +
-+  if (frida_param_each_symbol != 0)
-+    frida_kallsyms_on_each_symbol_impl =
-+        (typeof (frida_kallsyms_on_each_symbol_impl)) frida_param_each_symbol;
-+  else
++  frida_kallsyms_on_each_symbol_impl =
++      (typeof (frida_kallsyms_on_each_symbol_impl)) frida_param_address ("each_symbol", frida_param_each_symbol);
++  if (frida_kallsyms_on_each_symbol_impl == NULL && frida_param_each_symbol == 0)
 +    frida_kallsyms_on_each_symbol_impl = frida_resolve_unexported ("kallsyms_on_each_symbol");
  
    if (frida_kallsyms_lookup_name_impl == NULL)
      printk (KERN_WARNING "frida: kallsyms_lookup_name unavailable\n");
-@@ -1098,6 +1114,9 @@
+@@ -1098,6 +1135,9 @@
    struct kprobe kp = { .symbol_name = name };
    void * address;
  
