@@ -106,6 +106,7 @@ jobs:
       - name: Build barebone agent image
         run: |
           make -C frida-core/src/barebone/agent/linux agent \
+            ARCH=arm64 \
             FRIDA_SDK="$FRIDA_SDK" \
             GUMJS_DEVKIT_DIR="$GUMJS_DEVKIT_DIR" \
             AGENT_CC=clang
