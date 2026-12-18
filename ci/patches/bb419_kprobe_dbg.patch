@@ -1,6 +1,6 @@
 --- a/src/barebone/agent/linux/frida-kmod.c
 +++ b/src/barebone/agent/linux/frida-kmod.c
-@@ -1098,8 +1098,15 @@
+@@ -1098,8 +1098,18 @@
    struct kprobe kp = { .symbol_name = name };
    void * address;
  
@@ -10,8 +10,11 @@
 +    int res = register_kprobe (&kp);
 +    if (res < 0)
 +      {
-+        printk (KERN_WARNING "frida: kprobe %s failed: %d\n", name, res);
-+        dump_stack ();
++        struct kprobe kp2 = { .symbol_name = "do_sys_open" };
++        int res2 = register_kprobe (&kp2);
++        printk (KERN_WARNING "frida: kprobe %s failed: %d (do_sys_open -> %d)\n", name, res, res2);
++        if (res2 == 0)
++          unregister_kprobe (&kp2);
 +        return NULL;
 +      }
 +  }
