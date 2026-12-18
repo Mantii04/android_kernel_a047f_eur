@@ -1,0 +1,46 @@
+--- a/src/barebone/agent/linux/frida-kmod.c
++++ b/src/barebone/agent/linux/frida-kmod.c
+@@ -342,6 +342,13 @@
+ 
+ static typeof (&kallsyms_lookup_name) frida_kallsyms_lookup_name_impl;
+ static typeof (&kallsyms_on_each_symbol) frida_kallsyms_on_each_symbol_impl;
++
++/* 4.19 workaround: kprobes are unavailable on some vendor kernels, so the
++ * addresses may be supplied by userspace instead. */
++static unsigned long frida_param_lookup_name;
++module_param_named (lookup_name, frida_param_lookup_name, ulong, 0444);
++static unsigned long frida_param_each_symbol;
++module_param_named (each_symbol, frida_param_each_symbol, ulong, 0444);
+ static typeof (&set_memory_ro) frida_set_memory_ro_impl;
+ static typeof (&set_memory_rw) frida_set_memory_rw_impl;
+ static typeof (&set_memory_x) frida_set_memory_x_impl;
+@@ -1040,8 +1047,17 @@
+ static void
+ frida_resolve_kallsyms (void)
+ {
+-  frida_kallsyms_lookup_name_impl = frida_resolve_unexported ("kallsyms_lookup_name");
+-  frida_kallsyms_on_each_symbol_impl = frida_resolve_unexported ("kallsyms_on_each_symbol");
++  if (frida_param_lookup_name != 0)
++    frida_kallsyms_lookup_name_impl =
++        (typeof (frida_kallsyms_lookup_name_impl)) frida_param_lookup_name;
++  else
++    frida_kallsyms_lookup_name_impl = frida_resolve_unexported ("kallsyms_lookup_name");
++
++  if (frida_param_each_symbol != 0)
++    frida_kallsyms_on_each_symbol_impl =
++        (typeof (frida_kallsyms_on_each_symbol_impl)) frida_param_each_symbol;
++  else
++    frida_kallsyms_on_each_symbol_impl = frida_resolve_unexported ("kallsyms_on_each_symbol");
+ 
+   if (frida_kallsyms_lookup_name_impl == NULL)
+     printk (KERN_WARNING "frida: kallsyms_lookup_name unavailable\n");
+@@ -1098,6 +1114,9 @@
+   struct kprobe kp = { .symbol_name = name };
+   void * address;
+ 
++  if (frida_kallsyms_lookup_name_impl != NULL)
++    return (void *) frida_kallsyms_lookup_name_impl (name);
++
+   if (register_kprobe (&kp) < 0)
+     return NULL;
+   address = kp.addr;
