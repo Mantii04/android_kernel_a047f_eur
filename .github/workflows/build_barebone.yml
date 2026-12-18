@@ -1,6 +1,8 @@
 name: Frida Barebone Kernel Module Build
 
 on:
+  push:
+    branches: [ frida-barebone ]
   workflow_dispatch:
     inputs:
       frida_version:
