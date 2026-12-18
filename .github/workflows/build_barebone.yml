@@ -39,6 +39,11 @@ jobs:
           fetch-depth: 1
           submodules: recursive
 
+      - name: Patch frida-core for kernel 4.19
+        run: |
+          cd frida-core
+          git apply ../ci/patches/frida-barebone-4.19.patch
+
       - name: Install kernel dependencies
         run: |
           sudo apt update

@@ -1,0 +1,25 @@
+--- a/src/barebone/agent/linux/frida-kmod.c
++++ b/src/barebone/agent/linux/frida-kmod.c
+@@ -38,6 +38,10 @@
+ #endif
+ #ifdef CONFIG_ARM64
+ # include <asm/cacheflush.h>
++# if LINUX_VERSION_CODE < KERNEL_VERSION (5, 4, 0)
++#  define caches_clean_inval_pou(start, end) \
++    flush_icache_range ((unsigned long) (start), (unsigned long) (end))
++# endif
+ #endif
+ 
+ #if defined (CONFIG_X86_64)
+@@ -1157,7 +1161,11 @@
+     return frida_execmem_alloc_rw_impl (EXECMEM_MODULE_TEXT, size);
+ #endif
+ 
++#if LINUX_VERSION_CODE < KERNEL_VERSION (5, 8, 0)
++  return __vmalloc (size, GFP_KERNEL, PAGE_KERNEL);
++#else
+   return __vmalloc (size, GFP_KERNEL);
++#endif
+ }
+ 
+ static void
