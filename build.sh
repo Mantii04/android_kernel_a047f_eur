@@ -65,18 +65,18 @@ build_kernel(){
     # and forces a rebuild of everything that depends on CONFIG symbols.
     if [ ! -f "${RDIR}/out/.config" ]; then
         make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config ${EXTRA_CONFIG}
+    
+        # --- FIX: We removed 'make menuconfig' because it breaks on GitHub Actions ---
+    
+        # Let's verify the config is actually set before compiling!
+        echo "======================================================"
+        echo "CHECKING CONFIG:"
+        grep MODULE_FORCE_LOAD .config || echo "ERROR: FORCE LOAD NOT FOUND IN CONFIG!"
+        echo "======================================================"
+    
+        # Run olddefconfig to silently fix any missing dependencies without asking questions
+        make ${ARGS} olddefconfig
     fi
-    
-    # --- FIX: We removed 'make menuconfig' because it breaks on GitHub Actions ---
-    
-    # Let's verify the config is actually set before compiling!
-    echo "======================================================"
-    echo "CHECKING CONFIG:"
-    grep MODULE_FORCE_LOAD .config || echo "ERROR: FORCE LOAD NOT FOUND IN CONFIG!"
-    echo "======================================================"
-    
-    # Run olddefconfig to silently fix any missing dependencies without asking questions
-    make ${ARGS} olddefconfig
     
     # Compile the kernel
     make ${ARGS} || exit 1
