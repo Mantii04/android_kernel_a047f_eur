@@ -64,13 +64,7 @@ build_kernel(){
     # Reuse the restored out/.config when present: regenerating it changes its mtime
     # and forces a rebuild of everything that depends on CONFIG symbols.
     if [ ! -f "${RDIR}/out/.config" ]; then
-        if [ -f "${RDIR}/ci/running_defconfig" ]; then
-            # exact config of the kernel running on the target phone
-            cp "${RDIR}/ci/running_defconfig" "${RDIR}/arch/arm64/configs/ci_running_defconfig"
-            make ${ARGS} ci_running_defconfig version.config ${EXTRA_CONFIG}
-        else
-            make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config ${EXTRA_CONFIG}
-        fi
+        make ${ARGS} exynos850-a04sxx_defconfig a04s.config version.config ${EXTRA_CONFIG}
     
         # --- FIX: We removed 'make menuconfig' because it breaks on GitHub Actions ---
     
