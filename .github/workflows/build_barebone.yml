@@ -165,13 +165,17 @@ jobs:
           od -A x -t x1z out/arch/arm64/boot/Image | head -4
           qemu-system-aarch64 --version
           set +e
-          timeout 600 qemu-system-aarch64 -M virt -cpu cortex-a57 -m 2048 -nographic -no-reboot \
-            -kernel out/arch/arm64/boot/Image -initrd initramfs.cpio.gz \
-            -append "console=ttyAMA0 earlycon=pl011,0x9000000 rdinit=/init panic=-1" \
-            -d guest_errors -D qemu-debug.log 2>&1 | tee qemu.log
-          echo "--- qemu-debug.log ---"
-          cat qemu-debug.log 2>/dev/null | tail -30
-          echo "qemu rc=${PIPESTATUS[0]}"
+          for variant in "a57:-M virt -cpu cortex-a57" "max:-M virt -cpu max" "gic3:-M virt,gic-version=3 -cpu cortex-a57" "hioff:-M virt,highmem=off -cpu cortex-a57"; do
+            name=${variant%%:*}
+            args=${variant#*:}
+            echo "===== qemu variant $name ($args)"
+            timeout 180 qemu-system-aarch64 $args -m 2048 -nographic -no-reboot \
+              -kernel out/arch/arm64/boot/Image -initrd initramfs.cpio.gz \
+              -append "console=ttyAMA0 earlycon=pl011,0x9000000 rdinit=/init panic=-1" \
+              2>&1 | tee qemu-$name.log | head -60
+            echo "variant $name rc=${PIPESTATUS[0]} size=$(wc -c < qemu-$name.log)"
+            if grep -q "init:" qemu-$name.log; then echo "variant $name reached init"; fi
+          done
           echo "--- qemu.log ($(wc -c < qemu.log) bytes) ---"
           cat qemu.log
           echo "--- end qemu.log ---"
