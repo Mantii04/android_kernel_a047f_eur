@@ -1,0 +1,18 @@
+diff --git a/src/barebone/agent/src/linux/native.rs b/src/barebone/agent/src/linux/native.rs
+index d676f09..634c893 100644
+--- a/src/barebone/agent/src/linux/native.rs
++++ b/src/barebone/agent/src/linux/native.rs
+@@ -135,7 +135,12 @@ pub(crate) fn kcfi_thunk(callback: usize, type_ref: Option<usize>) -> usize {
+         (callback >> 32) as u32,
+     ];
+     set_protection(thunk as u64, 32, GUM_PAGE_EXECUTE);
+-    patch_text(thunk as u64, insns.as_ptr() as *const u8, 24);
++    if !patch_text(thunk as u64, insns.as_ptr() as *const u8, 24) {
++        // CI: the thunk page is TZASC-protected, so it cannot be written.
++        // Never return an unwritten thunk: it would execute as UNDEFINED and
++        // panic the kernel. Fall back to the raw callback instead.
++        return callback;
++    }
+     thunk + 4
+ }
+ 
