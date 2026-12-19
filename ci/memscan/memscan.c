@@ -18,10 +18,12 @@
 static unsigned long start = 0x80000000UL;
 static unsigned long size = 0x40000000UL;
 static unsigned int step = 0x1000;
+static unsigned int max_hits = 400;
 
 module_param(start, ulong, 0444);
 module_param(size, ulong, 0444);
 module_param(step, uint, 0444);
+module_param(max_hits, uint, 0444);
 MODULE_PARM_DESC(start, "physical start address");
 MODULE_PARM_DESC(size, "bytes to scan");
 MODULE_PARM_DESC(step, "granularity in bytes");
@@ -85,8 +87,10 @@ static int __init memscan_init(void)
 		sig = classify(buf, PAGE_SIZE);
 		if (!sig)
 			continue;
-		pr_info("memscan: HIT phys %#lx sig %s\n", p, sig);
-		if (++hits >= 400) {
+		pr_info("memscan: HIT phys %#lx sig %s head %02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x\n",
+			p, sig, buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7],
+			buf[8], buf[9], buf[10], buf[11], buf[12], buf[13], buf[14], buf[15]);
+		if (max_hits && ++hits >= max_hits) {
 			pr_info("memscan: hit limit reached, stopping\n");
 			break;
 		}
