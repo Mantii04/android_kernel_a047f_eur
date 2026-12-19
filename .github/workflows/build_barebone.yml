@@ -163,6 +163,11 @@ jobs:
           make -C "$KDIR" O="$KOUT" M="$GITHUB_WORKSPACE/ci/tzasc_test" \
             ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$KCC" modules
 
+      - name: Build memory scan module
+        run: |
+          make -C "$KDIR" O="$KOUT" M="$GITHUB_WORKSPACE/ci/memscan" \
+            ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$KCC" modules
+
       - name: Boot module in QEMU
         run: |
           sudo apt install -y qemu-system-arm cpio lld
@@ -207,6 +212,7 @@ jobs:
           find frida-core/src/barebone/agent/linux -maxdepth 2 -name "*.ko" -exec cp {} output/ \;
           find frida-core/src/barebone/agent/linux -maxdepth 2 -name "frida-agent.elf" -exec cp {} output/ \;
           find ci/tzasc_test -maxdepth 1 -name "*.ko" -exec cp {} output/ \;
+          find ci/memscan -maxdepth 1 -name "*.ko" -exec cp {} output/ \;
           cp build/*.tar output/ 2>/dev/null || true
           cp out/arch/arm64/boot/Image output/ 2>/dev/null || true
           ls -la output
