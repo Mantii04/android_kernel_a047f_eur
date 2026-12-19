@@ -49,10 +49,10 @@ static const char *classify(const u8 *buf, size_t n)
 	if (find_bytes(buf, n, (const u8 *)"TEEGRIS", 7) >= 0)
 		return "TEEGRIS";
 	if (find_bytes(buf, n, (const u8 *)"SEC2", 4) >= 0 &&
-	    find_bytes(buf, n, (const u8 *)"\x7fELF", 4) >= 0)
+	    find_bytes(buf, n, (const u8 *)"\x7f" "ELF", 4) >= 0)
 		return "SEC2+ELF";
 	if (find_bytes(buf, n, (const u8 *)"SEC3", 4) >= 0 &&
-	    find_bytes(buf, n, (const u8 *)"\x7fELF", 4) >= 0)
+	    find_bytes(buf, n, (const u8 *)"\x7f" "ELF", 4) >= 0)
 		return "SEC3+ELF";
 	if (find_bytes(buf, n, (const u8 *)"Samsung Secure OS", 17) >= 0)
 		return "Samsung Secure OS";
